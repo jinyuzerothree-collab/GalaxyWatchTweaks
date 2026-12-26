@@ -414,48 +414,32 @@ fun HooksStatusScreen(
                 }
 
                 item {
-                    SwitchButton(
-                        checked = streamLightAutoSpeed,
-                        onCheckedChange = { v ->
-                            streamLightAutoSpeed = v
-                            KeyMap.setStreamLightAutoSpeed(ctx, v)
+                    val speedPresets = listOf(650, 850, 1100, 1400, 1750, 2100)
+                    val speedLabel = when {
+                        streamLightDurMs <= 720 -> "偏快 (${streamLightDurMs}ms)"
+                        streamLightDurMs <= 950 -> "流畅 (${streamLightDurMs}ms)"
+                        streamLightDurMs <= 1220 -> "优雅 (${streamLightDurMs}ms)"
+                        streamLightDurMs <= 1550 -> "舒缓 (${streamLightDurMs}ms)"
+                        streamLightDurMs <= 1900 -> "慢享 (${streamLightDurMs}ms)"
+                        else -> "极慢 (${streamLightDurMs}ms)"
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            val idx = speedPresets.indexOfFirst { it >= streamLightDurMs }.coerceAtLeast(0)
+                            val next = speedPresets[(idx + 1) % speedPresets.size]
+                            streamLightAutoSpeed = false
+                            streamLightDurMs = next
+                            KeyMap.setStreamLightAutoSpeed(ctx, false)
+                            KeyMap.setStreamLightDurationMs(ctx, next)
                         },
                         modifier = Modifier
                             .fillMaxWidth()
                             .transformedHeight(this, transformationSpec),
                         transformation = SurfaceTransformation(transformationSpec),
-                        icon = { Icon(Icons.Default.CheckCircle, contentDescription = null) },
-                        label = { Text("动画速度自动调节") },
-                        secondaryLabel = { Text(if (streamLightAutoSpeed) "按唤醒源自动调节 380~620ms" else "手动固定时长：${streamLightDurMs}ms") }
+                        icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
+                        label = { Text("流光动画时长（手动）") },
+                        secondaryLabel = { Text("$speedLabel · 亮/灭屏同步调节") }
                     )
-                }
-
-                if (!streamLightAutoSpeed) {
-                    val speedPresets = listOf(320, 480, 650, 850, 1050)
-                    item {
-                        val speedLabel = when {
-                            streamLightDurMs <= 360 -> "极速 (${streamLightDurMs}ms)"
-                            streamLightDurMs <= 520 -> "流畅 (${streamLightDurMs}ms)"
-                            streamLightDurMs <= 720 -> "舒缓 (${streamLightDurMs}ms)"
-                            streamLightDurMs <= 920 -> "柔和 (${streamLightDurMs}ms)"
-                            else -> "慢速 (${streamLightDurMs}ms)"
-                        }
-                        FilledTonalButton(
-                            onClick = {
-                                val idx = speedPresets.indexOfFirst { it >= streamLightDurMs }.coerceAtLeast(0)
-                                val next = speedPresets[(idx + 1) % speedPresets.size]
-                                streamLightDurMs = next
-                                KeyMap.setStreamLightDurationMs(ctx, next)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .transformedHeight(this, transformationSpec),
-                            transformation = SurfaceTransformation(transformationSpec),
-                            icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
-                            label = { Text("流光动画时长") },
-                            secondaryLabel = { Text("$speedLabel · 点按切换") }
-                        )
-                    }
                 }
 
                 item {

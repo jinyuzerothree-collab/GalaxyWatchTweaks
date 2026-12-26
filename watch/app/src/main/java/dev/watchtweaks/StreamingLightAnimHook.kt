@@ -65,6 +65,9 @@ object StreamingLightAnimHook {
     @Volatile private var pendingWakeAtMs: Long = 0L
     private var pendingWakeFallback: Runnable? = null
 
+    private val wakeEpoch = java.util.concurrent.atomic.AtomicLong(0L)
+    @Volatile private var pendingScreenOffRelease: Runnable? = null
+
     // 物理唤醒按键位置记忆（上键 0.28f / 下键 0.72f）
     @Volatile private var lastWakeKeyPosY: Float? = null
     @Volatile private var lastWakeKeyTsMs: Long = 0L
@@ -85,8 +88,8 @@ object StreamingLightAnimHook {
         if (enabled != null) liveEnabled = enabled
         if (posY != null) livePosY = posY.coerceIn(0.15f, 0.85f)
         if (followKey != null) liveFollowKey = followKey
-        if (autoSpeed != null) liveAutoSpeed = autoSpeed
-        if (durationMs != null) liveDurationMs = durationMs.coerceIn(260, 1200)
+        if (autoSpeed != null) liveAutoSpeed = false
+        if (durationMs != null) liveDurationMs = durationMs.coerceIn(450, 2200)
     }
 
     /** 记录按下实体键点亮/熄灭屏幕时的按键位置，供流光起点跟随 */
@@ -111,11 +114,10 @@ object StreamingLightAnimHook {
     private fun isFollowKeyEnabled(): Boolean =
         liveFollowKey ?: KeyMap.isStreamLightFollowKeyHook()
 
-    private fun isAutoSpeedEnabled(): Boolean =
-        liveAutoSpeed ?: KeyMap.isStreamLightAutoSpeedHook()
+    private fun isAutoSpeedEnabled(): Boolean = false
 
     private fun configuredDurationMs(): Int =
-        liveDurationMs ?: KeyMap.getStreamLightDurationMsHook()
+        (liveDurationMs ?: KeyMap.getStreamLightDurationMsHook()).coerceIn(450, 2200)
 
     private fun hasRecentKeyWake(): Boolean =
         lastWakeKeyPosY != null && (SystemClock.uptimeMillis() - lastWakeKeyTsMs) in 0L..1800L
@@ -127,23 +129,20 @@ object StreamingLightAnimHook {
         return currentBasePosY()
     }
 
-    private fun resolveDurationMs(ctx: Context, reverseOff: Boolean, fromKeyWake: Boolean = hasRecentKeyWake()): Long {
-        val pm = runCatching { ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager }.getOrNull()
-        val lowPower = pm?.isPowerSaveMode == true || runCatching {
-            android.provider.Settings.Global.getInt(ctx.contentResolver, "wb_ultra_power_save", 0) == 1
-        }.getOrDefault(false)
-        return if (isAutoSpeedEnabled()) {
-            when {
-                reverseOff && lowPower -> 280L
-                reverseOff -> 380L
-                lowPower -> 420L
-                fromKeyWake -> 620L
-                else -> 620L
-            }
-        } else {
-            val base = configuredDurationMs().toLong().coerceIn(260L, 1200L)
-            if (reverseOff) (base * 0.72f).toLong().coerceIn(280L, 860L) else base
-        }
+    private fun resolveDurationMs(
+        @Suppress("UNUSED_PARAMETER") ctx: Context,
+        reverseOff: Boolean,
+        @Suppress("UNUSED_PARAMETER") fromKeyWake: Boolean = hasRecentKeyWake()
+    ): Long {
+        val base = configuredDurationMs().toLong().coerceIn(450L, 2200L)
+        return if (reverseOff) (base * 0.72f).toLong().coerceIn(420L, 950L) else base
+    }
+
+    private fun releasePendingScreenOffNow() {
+        val r = pendingScreenOffRelease ?: return
+        pendingScreenOffRelease = null
+        mainHandler.removeCallbacks(r)
+        mainHandler.post(r)
     }
 
     /** 兼容旧调用方：零阻塞立即执行唤醒，再异步叠加透光流光涟漪 */
@@ -189,6 +188,8 @@ object StreamingLightAnimHook {
 
             hookedWake = XposedBridge.hookAllMethods(pwmCls, "startedWakingUp", object : XC_MethodHook() {
                 override fun afterHookedMethod(param: MethodHookParam) {
+                    wakeEpoch.incrementAndGet()
+                    releasePendingScreenOffNow()
                     if (!isAnimEnabled()) return
                     val ctx = systemCtxRef?.get() ?: runCatching {
                         XposedHelpers.getObjectField(param.thisObject, "mContext") as? Context
@@ -227,9 +228,80 @@ object StreamingLightAnimHook {
                     }
                 }
             }).size
+
+            // 仅挂 screenTurningOff（绝不碰 screenTurningOn！）：在有界时间内安全延迟 onScreenOff 回调，让灭屏收敛流光完整播完
+            val hookedTurnOff = runCatching {
+                XposedBridge.hookAllMethods(pwmCls, "screenTurningOff", object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!isAnimEnabled()) return
+                        val args = param.args ?: return
+                        if (args.isNotEmpty() && args[0] is Int && (args[0] as Int) != 0) return
+                        val ctx = systemCtxRef?.get() ?: runCatching {
+                            XposedHelpers.getObjectField(param.thisObject, "mContext") as? Context
+                        }.getOrNull()?.also {
+                            systemCtxRef = WeakReference(it)
+                        } ?: return
+                        val listenerIdx = args.indexOfFirst { arg ->
+                            arg != null && runCatching {
+                                arg.javaClass.getMethod("onScreenOff")
+                            }.isSuccess
+                        }
+                        val posY = resolveActivePosY()
+                        val offDur = resolveDurationMs(ctx, reverseOff = true).coerceIn(420L, 950L)
+                        val now = SystemClock.uptimeMillis()
+                        if (now - lastOffAnimAtMs >= 400L) {
+                            lastOffAnimAtMs = now
+                            val id = Binder.clearCallingIdentity()
+                            try {
+                                notifyStreamLightOff(ctx, posY, offDur)
+                            } finally {
+                                Binder.restoreCallingIdentity(id)
+                            }
+                        }
+                        if (listenerIdx < 0) return
+                        val orig = args[listenerIdx] ?: return
+                        val onOffMethod = runCatching { orig.javaClass.getMethod("onScreenOff") }.getOrNull() ?: return
+                        val ifaces = orig.javaClass.interfaces.filter { iface ->
+                            runCatching { iface.getMethod("onScreenOff") }.isSuccess
+                        }.toTypedArray()
+                        if (ifaces.isEmpty()) {
+                            XposedBridge.log("$TAG screenTurningOff listener not interface: ${orig.javaClass.name}")
+                            return
+                        }
+                        val holdMs = offDur.coerceIn(420L, 920L)
+                        val startEpoch = wakeEpoch.get()
+                        val released = AtomicBoolean(false)
+                        val proxy = java.lang.reflect.Proxy.newProxyInstance(
+                            orig.javaClass.classLoader,
+                            ifaces
+                        ) { _, method, mArgs ->
+                            if (method.name == "onScreenOff" && (mArgs == null || mArgs.isEmpty())) {
+                                val fireOnce = Runnable {
+                                    if (released.compareAndSet(false, true)) {
+                                        if (pendingScreenOffRelease != null) pendingScreenOffRelease = null
+                                        runCatching { onOffMethod.invoke(orig) }
+                                    }
+                                }
+                                if (wakeEpoch.get() != startEpoch) {
+                                    fireOnce.run()
+                                } else {
+                                    releasePendingScreenOffNow()
+                                    pendingScreenOffRelease = fireOnce
+                                    mainHandler.postDelayed(fireOnce, holdMs)
+                                }
+                                null
+                            } else {
+                                method.invoke(orig, *(mArgs ?: emptyArray()))
+                            }
+                        }
+                        args[listenerIdx] = proxy
+                    }
+                }).size
+            }.getOrDefault(0)
+            XposedBridge.log("$TAG v3.2 armed screenTurningOff=$hookedTurnOff (screenTurningOn untouched)")
         }
 
-        XposedBridge.log("$TAG v3.1 armed in system_server (zero-block: startedWakingUp=$hookedWake, startedGoingToSleep=$hookedSleep)")
+        XposedBridge.log("$TAG v3.2 armed in system_server (startedWakingUp=$hookedWake, startedGoingToSleep=$hookedSleep)")
     }
 
     fun handleSysUi(lpparam: LoadPackageParam) {
@@ -284,10 +356,10 @@ object StreamingLightAnimHook {
                             liveFollowKey = intent.getBooleanExtra(KeyMap.EXTRA_STREAM_LIGHT_FOLLOW_KEY, true)
                         }
                         if (intent.hasExtra(KeyMap.EXTRA_STREAM_LIGHT_AUTO_SPEED)) {
-                            liveAutoSpeed = intent.getBooleanExtra(KeyMap.EXTRA_STREAM_LIGHT_AUTO_SPEED, false)
+                            liveAutoSpeed = false
                         }
                         if (intent.hasExtra(KeyMap.EXTRA_STREAM_LIGHT_DURATION_MS)) {
-                            liveDurationMs = intent.getIntExtra(KeyMap.EXTRA_STREAM_LIGHT_DURATION_MS, 620).coerceIn(260, 1200)
+                            liveDurationMs = intent.getIntExtra(KeyMap.EXTRA_STREAM_LIGHT_DURATION_MS, 1100).coerceIn(450, 2200)
                         }
                         XposedBridge.log("$TAG live sync: enabled=$liveEnabled posY=$livePosY followKey=$liveFollowKey autoSpeed=$liveAutoSpeed dur=$liveDurationMs")
                     }
@@ -344,7 +416,7 @@ object StreamingLightAnimHook {
                         lastOffAnimAtMs = now
                         val posY = intent.getFloatExtra(EXTRA_POS_Y, resolveActivePosY()).coerceIn(0.15f, 0.85f)
                         val dur = intent.getLongExtra(EXTRA_DURATION_MS, resolveDurationMs(appCtx, reverseOff = true))
-                        playOverlay(appCtx, reverseOff = true, durationMs = dur, posY = posY)
+                        playOverlay(appCtx, reverseOff = true, durationMs = dur, posY = posY, holdBlackOnEnd = true)
                     }
                     Intent.ACTION_SCREEN_OFF -> {
                         pendingWakeFallback?.let { mainHandler.removeCallbacks(it) }
@@ -353,7 +425,13 @@ object StreamingLightAnimHook {
                         val wm = appCtx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
                         if (wm != null) {
                             mainHandler.post {
-                                if (activeOverlay?.isReverseOff != true) {
+                                if (activeOverlay?.isReverseOff == true) {
+                                    mainHandler.postDelayed({
+                                        if (activeOverlay?.isReverseOff == true) {
+                                            dismissActiveOverlay(wm)
+                                        }
+                                    }, 120L)
+                                } else {
                                     dismissActiveOverlay(wm)
                                 }
                             }
@@ -441,27 +519,32 @@ object StreamingLightAnimHook {
         reverseOff: Boolean,
         durationMs: Long,
         posY: Float,
+        holdBlackOnEnd: Boolean = false,
         onFinished: (() -> Unit)? = null
     ) {
         mainHandler.post {
             val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return@post
             dismissActiveOverlay(wm)
 
-            val clampedDur = durationMs.coerceIn(220L, 1200L)
+            val clampedDur = durationMs.coerceIn(380L, 2200L)
             var viewRef: StreamLightOverlayView? = null
             val view = StreamLightOverlayView(
                 context = ctx,
                 powerKeyPosY = posY,
                 reverseOff = reverseOff,
                 durationMs = clampedDur,
-                holdBlackOnEnd = false,
+                holdBlackOnEnd = holdBlackOnEnd,
                 startArmedBlack = false
             ) {
-                mainHandler.post {
-                    if (viewRef != null && activeOverlay === viewRef) {
-                        dismissActiveOverlay(wm)
+                if (!holdBlackOnEnd) {
+                    mainHandler.post {
+                        if (viewRef != null && activeOverlay === viewRef) {
+                            dismissActiveOverlay(wm)
+                        }
+                        onFinished?.invoke()
                     }
-                    onFinished?.invoke()
+                } else {
+                    mainHandler.post { onFinished?.invoke() }
                 }
             }
             viewRef = view
@@ -513,7 +596,7 @@ object StreamingLightAnimHook {
                     }
                 }
                 activeFailsafe = failsafe
-                mainHandler.postDelayed(failsafe, clampedDur + 140L)
+                mainHandler.postDelayed(failsafe, clampedDur + 260L)
                 XposedBridge.log("$TAG playing ${if (reverseOff) "OFF" else "ON"} transparent ripple (type=$addedType, dur=${clampedDur}ms, posY=$posY)")
             } else {
                 XposedBridge.log("$TAG failed to add StreamLight overlay window: $lastErr")
@@ -560,7 +643,7 @@ object StreamingLightAnimHook {
                 Color.argb(245, 0, 0, 0),
                 Color.BLACK
             ),
-            floatArrayOf(0f, 0.72f, 0.80f, 0.86f, 0.915f, 0.97f, 1f),
+            floatArrayOf(0f, 0.66f, 0.76f, 0.85f, 0.92f, 0.97f, 1f),
             Shader.TileMode.CLAMP
         )
         private val sparkShader = RadialGradient(
@@ -617,19 +700,19 @@ object StreamingLightAnimHook {
             val normT = (elapsed.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
             val cx = w * 0.98f
             val cy = h * powerKeyPosY
-            val maxR = hypot(cx.toDouble(), max(cy, h - cy).toDouble()).toFloat() * 1.42f
+            val maxR = hypot(cx.toDouble(), max(cy, h - cy).toDouble()).toFloat() * 1.16f
 
-            // 亮屏保留前 45ms 小半径引出（黑幕破光感清晰可见），随后 easeOut 丝滑铺满全屏
+            // 舒缓丝滑破光与灭屏收敛曲线，避免前段冲太快
             val progress = if (reverseOff) {
-                (1f - Math.pow(normT.toDouble(), 1.65).toFloat()).coerceIn(0f, 1f)
+                (1f - Math.pow(normT.toDouble(), 1.35).toFloat()).coerceIn(0f, 1f)
             } else {
-                val leadFrac = (45f / durationMs.toFloat()).coerceIn(0.06f, 0.16f)
+                val leadFrac = (60f / durationMs.toFloat()).coerceIn(0.05f, 0.14f)
                 if (normT <= leadFrac) {
-                    0.02f + 0.08f * (normT / leadFrac)
+                    0.02f + 0.06f * (normT / leadFrac)
                 } else {
                     val u = ((normT - leadFrac) / (1f - leadFrac)).coerceIn(0f, 1f)
                     val inv = 1f - u
-                    0.10f + 1.08f * (1f - inv * inv * inv)
+                    0.08f + 1.02f * (1f - Math.pow(inv.toDouble(), 1.42).toFloat())
                 }
             }
             val outerR = maxR * progress

@@ -237,10 +237,9 @@ class MainHook : IXposedHookZygoteInit, IXposedHookLoadPackage {
                                 intent.getFloatExtra(KeyMap.EXTRA_STREAM_LIGHT_POS_Y, 0.30f) else null,
                             followKey = if (intent.hasExtra(KeyMap.EXTRA_STREAM_LIGHT_FOLLOW_KEY))
                                 intent.getBooleanExtra(KeyMap.EXTRA_STREAM_LIGHT_FOLLOW_KEY, true) else null,
-                            autoSpeed = if (intent.hasExtra(KeyMap.EXTRA_STREAM_LIGHT_AUTO_SPEED))
-                                intent.getBooleanExtra(KeyMap.EXTRA_STREAM_LIGHT_AUTO_SPEED, true) else null,
+                            autoSpeed = false,
                             durationMs = if (intent.hasExtra(KeyMap.EXTRA_STREAM_LIGHT_DURATION_MS))
-                                intent.getIntExtra(KeyMap.EXTRA_STREAM_LIGHT_DURATION_MS, 380) else null
+                                intent.getIntExtra(KeyMap.EXTRA_STREAM_LIGHT_DURATION_MS, 1100) else null
                         )
                     }
                     KeyMap.ACTION_SIDEBAR_STATE -> {

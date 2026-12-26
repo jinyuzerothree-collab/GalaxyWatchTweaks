@@ -2,13 +2,13 @@
 
 # Galaxy WatchTweaks
 
-**Galaxy Watch 7 星环/蜂窝桌面重构 · 悬浮侧边栏 · 腕势冲突智能仲裁 · 按键重映射 · 流光启幕唤醒 · 云腕音乐适配**
+**Galaxy Watch 7 星环/蜂窝桌面 · 多套开源图标包 · 5 场景按键/手腕手势映射 · 流光启幕亮/灭屏双向调速 · 云腕音乐适配**
 
 ![Device](https://img.shields.io/badge/Device-Galaxy%20Watch%207%20(SM--L300)-1428A0?style=flat-square)
 ![OS](https://img.shields.io/badge/Wear%20OS-Android%2016%20%2F%20SDK%2036-3DDC84?style=flat-square)
 ![Root](https://img.shields.io/badge/Support-KernelSU%20%2B%20LSPosed%201.11-5B6BFF?style=flat-square)
-![Version](https://img.shields.io/badge/Watch-v2.9.8-5B6BFF?style=flat-square)
-![Phone](https://img.shields.io/badge/Phone-v2.5.0-22D3EE?style=flat-square)
+![Version](https://img.shields.io/badge/Watch-v2.9.9-5B6BFF?style=flat-square)
+![Phone](https://img.shields.io/badge/Phone-v2.5.1-22D3EE?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
 **作者：酷安 @雪糕 OVo**
@@ -25,43 +25,52 @@
 
 ## 实机功能截图一览
 
-| 设置首页双入口 | 悬浮弧形侧边栏 | 手势冲突决策弹窗 | 桌面布局与图标设置 | 模块状态总览 | 按键与系统引擎 |
+> 所有公开截图均采用 **开源/内置纯净图标主题**（严格不含第三方 `orbit_isles` / 星屿图标包），设置首页个人三星账号名已脱敏为「三星账号」。
+
+| 星环桌面 · 莫奈圆标 | 星环桌面 · 澎湃 Watch 5 | 悬浮弧形侧边栏 | 设置首页双入口 | 手势冲突决策弹窗 | 按键与系统引擎 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/watch_settings_both.png" width="130"/> | <img src="docs/screenshots/wt_watch_sidebar.png" width="130"/> | <img src="docs/screenshots/wt_watch_conflict.png" width="130"/> | <img src="docs/screenshots/wt_watch_launcher_cfg.png" width="130"/> | <img src="docs/screenshots/wt_watch_home.png" width="130"/> | <img src="docs/screenshots/wt_watch_launcher.png" width="130"/> |
+| <img src="docs/screenshots/wt_watch_starring_monet.png" width="130"/> | <img src="docs/screenshots/wt_watch_starring_hyperos.png" width="130"/> | <img src="docs/screenshots/wt_watch_sidebar.png" width="130"/> | <img src="docs/screenshots/watch_settings_both.png" width="130"/> | <img src="docs/screenshots/wt_watch_conflict.png" width="130"/> | <img src="docs/screenshots/wt_watch_launcher.png" width="130"/> |
 
-| 手机端桌面管理与在线状态 |
-| :---: |
-| <img src="docs/screenshots/wt_phone_home.png" width="220"/> |
+| 桌面布局与图标设置 | 模块状态总览 | 手机端桌面与流光手动调速 |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/wt_watch_launcher_cfg.png" width="130"/> | <img src="docs/screenshots/wt_watch_home.png" width="130"/> | <img src="docs/screenshots/wt_phone_home.png" width="200"/> |
 
-> 说明：公开仓库与海报均严格剔除第三方图标包资源（`orbit_isles` / 星屿），设置首页截图中个人三星账号名已脱敏为「三星账号」。
+---
+
+## v2.9.9 / v2.5.1 核心更新
+
+1. **流光启幕 v3.2 重大修复**：
+   - **彻底修复灭屏无动画**：仅挂接 `PhoneWindowManager.screenTurningOff`（绝不阻塞 `screenTurningOn`）并通过有界（`≤920ms`）、唤醒即中断的单次代理让灭屏收敛流光完整播完并无缝黑幕熄屏。
+   - **移除「自动调节」开关，改为常驻手动调速**：默认放慢至 `1100ms`（可选范围 `450~2200ms`，手表提供 `650/850/1100/1400/1750/2100ms` 六档，手机端提供 `500~2200ms` 滑块 + 4 档快捷），预览同步读取你的手动时长。
+   - **优化光环半径与缓动曲线**：收紧 `maxR`、加宽光环并改用更舒缓的 `pow(1.42)` 曲线，不再一闪而过。
 
 ---
 
 ## 模块核心功能详解
 
-1. **星环 / 蜂窝桌面重构**
-   - 一键接管上滑抽屉（纯净无横栏），可调聚合星环与蜂窝间距；支持长按拖拽换位、隐藏/自动补位、Dock 快捷栏与多主题图标适配。
-2. **悬浮弧形侧边栏（`AppDockActivity`）**
-   - 无遮罩纯净豆荚贴边呼出，支持固定常用应用与任意系统活动入口，自动匹配主应用/主题图标，并可联动通用手势控制。
+1. **星环 / 蜂窝桌面重构 + 多套图标包自由适配**
+   - 一键接管上滑抽屉（纯净无横栏），可调聚合星环与蜂窝间距、长按拖拽换位、隐藏/自动补位、Dock 快捷栏。
+   - **内置多套图标包**：`澎湃手表 Watch 5`、`苹果 iOS / watchOS`、`谷歌莫奈 Monet`、`系统原生`；支持 **手机端一键导入任意自定义 ZIP 图标包** 与 **单应用逐项覆写**。
+2. **5 场景全维度物理按键 & 手腕手势映射**
+   - 覆盖 `全局 / 表盘 / 息屏 / 通知 / 应用` 5 大场景，自由绑定 **上/下侧键（单击 / 双击 / 三击 / 长按）** 与 **硬件手腕手势（双指捏合 / 握拳 / 敲击 / 摇腕 / 摆腕 / 掌覆）**。
+   - 内置单击延迟防误触与连击窗口调节，改绑即刻热同步生效。
 3. **腕势 & 通用手势冲突智能仲裁**
-   - 区分全局、表盘、息屏等场景，支持「优先系统手势」以及「冲突时弹窗询问并同步推送手机端决策」（`以后都系统` / `以后都自定义`），选定即刻生效。
-4. **物理按键重映射与系统引擎**
-   - 自由定制上下侧键单击 / 双击 / 长按动作（如直达侧边栏、手电筒、应用活动或自定义动作）。
-5. **流光启幕唤醒动画**
-   - 支持按实际唤醒按键方向起光的流光亮屏特效，内置实时预览页与速度调节。
-6. **设置首页原生注入 & 手机端远程管理**
-   - 手表设置首页直达 `Galaxy WatchTweaks`（与 `Galaxy WatchBetter` 并排）；手机端蓝牙直连实时显示手表在线态与 LSPosed 激活态，支持配置同步、远程测试与冲突决策闭环。
+   - 支持「优先系统手势」或「冲突时弹窗询问并同步推送手机端」，一键记忆 `以后都系统` / `以后都自定义`。
+4. **悬浮弧形侧边栏（`AppDockActivity`）**
+   - 无遮罩纯净豆荚贴边呼出，支持固定常用应用与任意系统活动入口，自动匹配主题图标并联动通用手势控制。
+5. **流光启幕 v3.2 亮 / 灭屏双向动画**
+   - 随实体唤醒键方向起光（上键 `0.28f` / 下键 `0.72f`），手动调节 `450~2200ms`，亮屏绽放与灭屏收敛丝滑同步。
+6. **设置首页原生双入口 & 手机端远程管理**
+   - 手表设置首页直达 `Galaxy WatchTweaks`（与 `Galaxy WatchBetter` 并排）；手机端蓝牙直连实时显示在线态与 LSPosed 激活态，支持滑块调速、ZIP 图标包推送与冲突决策闭环。
 
 ---
 
 ## 第三方音乐扩展 · 云腕音乐适配（已获得原作者同意）
 
-本项目针对第三方音乐播放器扩展了系统手势与实时窗控制，当前重点适配 **云腕音乐（`com.cloudwrist.music`）**：
-
-- **手势与实时窗扩展**：在 WatchTweaks 内勾选 `com.cloudwrist.music` 即可通过手表系统手势/实时窗操控播放。
-- **表圈滑动调音修改版（已获得原作者同意）**：单独提供修正表圈滑动音量方向的签名修改版，**无需 Root 直装即可使用**。
+- **手势与实时窗扩展**：在 WatchTweaks 内勾选 `com.cloudwrist.music` 即可通过手表系统手势与实时窗操控播放。
+- **表圈滑动调音修改版（已获得原作者同意）**：同步提供修正表圈滑动音量方向的签名修改版，**无需 Root 直装即可使用**。
   - 雪糕云盘直链：`https://pan.xuegaogame.cn/d/雪糕/CloudWristMusic/CloudWristMusic-bezel-fixed-signed.apk`
-  - GitHub Release 附件：[CloudWristMusic-bezel-fixed-signed.apk](../../releases/tag/v2.9.8)
+  - GitHub Release 附件：[CloudWristMusic-bezel-fixed-signed.apk](../../releases/tag/v2.9.9)
 
 ---
 
@@ -71,7 +80,7 @@
 | :--- | :--- |
 | **手表端** | Galaxy Watch 7 40mm 港版 (`SM-L300`) · Android 16 / SDK 36 (`armeabi-v7a`) · KernelSU + LSPosed 1.11.0 |
 | **手机端** | Xiaomi 15 (`24129PN74C`) · Android 15/16 |
-| **模块版本** | Watch `v2.9.8` (`vc37`) · Phone `v2.5.0` (`vc11`) |
+| **模块版本** | Watch `v2.9.9` (`vc38`) · Phone `v2.5.1` (`vc12`) |
 
 ---
 
@@ -79,13 +88,9 @@
 
 - **GitHub Releases**：[前往 Releases 下载](../../releases)
 - **雪糕云盘直链**：
-  - 手表端 APK（纯净公开版）：`https://pan.xuegaogame.cn/d/雪糕/GalaxyWatchTweaks/GalaxyWatchTweaks-v2.9.8-public-release.apk`
-  - 手机端 APK：`https://pan.xuegaogame.cn/d/雪糕/GalaxyWatchTweaks/GalaxyWatchTweaksPhone-v2.5.0-release.apk`
+  - 手表端 APK（公开纯净版）：`https://pan.xuegaogame.cn/d/雪糕/GalaxyWatchTweaks/GalaxyWatchTweaks-v2.9.9-public-release.apk`
+  - 手机端 APK：`https://pan.xuegaogame.cn/d/雪糕/GalaxyWatchTweaks/GalaxyWatchTweaksPhone-v2.5.1-release.apk`
   - 云腕音乐修改版 APK（已获原作者同意）：`https://pan.xuegaogame.cn/d/雪糕/CloudWristMusic/CloudWristMusic-bezel-fixed-signed.apk`
-- 安装步骤：
-  1. 分别安装手表端与手机端 APK；
-  2. 在 LSPosed 管理器中启用模块并勾选系统框架、SystemUI、桌面、设置及目标应用作用域；
-  3. 重启手表生效。
 
 ---
 

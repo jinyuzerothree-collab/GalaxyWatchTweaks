@@ -53,17 +53,20 @@ class StreamLightPreviewActivity : Activity() {
         val mode = intent?.getStringExtra(StreamingLightAnimHook.EXTRA_PREVIEW_MODE) ?: "both"
         val posY = KeyMap.getStreamLightPosYApp(this)
 
+        val onDur = KeyMap.getStreamLightDurationMsApp(this).toLong().coerceIn(450L, 2200L)
+        val offDur = (onDur * 0.72f).toLong().coerceIn(420L, 1200L)
+
         when (mode) {
-            "on" -> playStage(posY, reverseOff = false, durationMs = 720L, holdBlackOnEnd = false) {
+            "on" -> playStage(posY, reverseOff = false, durationMs = onDur, holdBlackOnEnd = false) {
                 finishClean()
             }
-            "off" -> playStage(posY, reverseOff = true, durationMs = 460L, holdBlackOnEnd = false) {
+            "off" -> playStage(posY, reverseOff = true, durationMs = offDur, holdBlackOnEnd = false) {
                 finishClean()
             }
-            else -> playStage(posY, reverseOff = true, durationMs = 460L, holdBlackOnEnd = true) {
+            else -> playStage(posY, reverseOff = true, durationMs = offDur, holdBlackOnEnd = true) {
                 handler.postDelayed({
                     if (!closed && !isFinishing) {
-                        playStage(posY, reverseOff = false, durationMs = 720L, holdBlackOnEnd = false) {
+                        playStage(posY, reverseOff = false, durationMs = onDur, holdBlackOnEnd = false) {
                             finishClean()
                         }
                     }
@@ -72,7 +75,7 @@ class StreamLightPreviewActivity : Activity() {
         }
 
         // 安全兜底，确保绝不滞留阻塞界面
-        handler.postDelayed({ finishClean() }, 2600L)
+        handler.postDelayed({ finishClean() }, onDur + offDur + 900L)
     }
 
     private fun playStage(

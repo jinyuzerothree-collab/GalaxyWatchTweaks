@@ -58,6 +58,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -1248,26 +1249,40 @@ private fun DockAndSystemTab(state: WatchRemoteState, onOpenAbout: () -> Unit) {
                             }
                         }
                     }
-                    SwitchRow(
-                        title = "动画速度自动调节",
-                        subtitle = "按唤醒方式与省电自动匹配 260~400ms 丝滑速度",
-                        checked = state.streamLightAutoSpeed,
-                        onCheckedChange = { PhoneLinkHub.updateLauncher(streamLightAutoSpeed = it) }
+                    Text(
+                        text = "动画时长（手动调节）：${state.streamLightDurationMs} ms",
+                        fontSize = 12.5.sp,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
-                    if (!state.streamLightAutoSpeed) {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("时长：", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            listOf(280 to "极速 280ms", 360 to "流畅 360ms", 460 to "舒缓 460ms", 580 to "慢速 580ms").forEach { (ms, lbl) ->
-                                FilterChip(
-                                    selected = kotlin.math.abs(state.streamLightDurationMs - ms) < 40,
-                                    onClick = { PhoneLinkHub.updateLauncher(streamLightDurationMs = ms) },
-                                    label = { Text(lbl, fontSize = 11.5.sp) }
-                                )
-                            }
+                    Slider(
+                        value = state.streamLightDurationMs.coerceIn(500, 2200).toFloat(),
+                        onValueChange = { v ->
+                            val snapped = ((v / 50f).toInt() * 50).coerceIn(500, 2200)
+                            PhoneLinkHub.updateLauncher(
+                                streamLightAutoSpeed = false,
+                                streamLightDurationMs = snapped
+                            )
+                        },
+                        valueRange = 500f..2200f,
+                        steps = 33,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf(700 to "偏快 700ms", 1100 to "优雅 1100ms", 1450 to "舒缓 1450ms", 1850 to "慢享 1850ms").forEach { (ms, lbl) ->
+                            FilterChip(
+                                selected = kotlin.math.abs(state.streamLightDurationMs - ms) < 60,
+                                onClick = {
+                                    PhoneLinkHub.updateLauncher(
+                                        streamLightAutoSpeed = false,
+                                        streamLightDurationMs = ms
+                                    )
+                                },
+                                label = { Text(lbl, fontSize = 11.5.sp) }
+                            )
                         }
                     }
                     OutlinedButton(

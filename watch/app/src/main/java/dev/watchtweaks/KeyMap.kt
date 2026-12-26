@@ -1136,25 +1136,25 @@ object KeyMap {
         notifyLauncherSync(ctx)
     }
 
-    fun isStreamLightAutoSpeedApp(ctx: Context): Boolean =
-        settingsPrefs(ctx).getBoolean(KEY_STREAM_LIGHT_AUTO_SPEED, false)
+    fun isStreamLightAutoSpeedApp(ctx: Context): Boolean = false
 
     fun setStreamLightAutoSpeed(ctx: Context, enabled: Boolean) {
         val sp = settingsPrefs(ctx)
         sp.edit()
-            .putBoolean(KEY_STREAM_LIGHT_AUTO_SPEED, enabled)
+            .putBoolean(KEY_STREAM_LIGHT_AUTO_SPEED, false)
             .putLong(KEY_LAUNCHER_UPDATED_AT, nextLauncherTs(sp))
             .commit()
         notifyLauncherSync(ctx)
     }
 
     fun getStreamLightDurationMsApp(ctx: Context): Int =
-        settingsPrefs(ctx).getInt(KEY_STREAM_LIGHT_DURATION_MS, 620).coerceIn(260, 1200)
+        settingsPrefs(ctx).getInt(KEY_STREAM_LIGHT_DURATION_MS, 1100).coerceIn(450, 2200)
 
     fun setStreamLightDurationMs(ctx: Context, durationMs: Int) {
         val sp = settingsPrefs(ctx)
         sp.edit()
-            .putInt(KEY_STREAM_LIGHT_DURATION_MS, durationMs.coerceIn(260, 1200))
+            .putBoolean(KEY_STREAM_LIGHT_AUTO_SPEED, false)
+            .putInt(KEY_STREAM_LIGHT_DURATION_MS, durationMs.coerceIn(450, 2200))
             .putLong(KEY_LAUNCHER_UPDATED_AT, nextLauncherTs(sp))
             .commit()
         notifyLauncherSync(ctx)
@@ -1948,11 +1948,10 @@ object KeyMap {
     fun isStreamLightFollowKeyHook(): Boolean =
         readXSettings()?.getBoolean(KEY_STREAM_LIGHT_FOLLOW_KEY, true) ?: true
 
-    fun isStreamLightAutoSpeedHook(): Boolean =
-        readXSettings()?.getBoolean(KEY_STREAM_LIGHT_AUTO_SPEED, false) ?: false
+    fun isStreamLightAutoSpeedHook(): Boolean = false
 
     fun getStreamLightDurationMsHook(): Int =
-        (readXSettings()?.getInt(KEY_STREAM_LIGHT_DURATION_MS, 620) ?: 620).coerceIn(260, 1200)
+        (readXSettings()?.getInt(KEY_STREAM_LIGHT_DURATION_MS, 1100) ?: 1100).coerceIn(450, 2200)
 
     fun isThirdPartyGestureEnabledHook(systemCtx: Context? = null): Boolean {
         syncDiskIfNewer(systemCtx)

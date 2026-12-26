@@ -245,10 +245,10 @@ class WatchTweaksLinkService : Service() {
                     KeyMap.setStreamLightFollowKey(this, obj.optBoolean("streamLightFollowKey", true))
                 }
                 if (obj.has("streamLightAutoSpeed")) {
-                    KeyMap.setStreamLightAutoSpeed(this, obj.optBoolean("streamLightAutoSpeed", true))
+                    KeyMap.setStreamLightAutoSpeed(this, false)
                 }
                 if (obj.has("streamLightDurationMs")) {
-                    KeyMap.setStreamLightDurationMs(this, obj.optInt("streamLightDurationMs", 380))
+                    KeyMap.setStreamLightDurationMs(this, obj.optInt("streamLightDurationMs", 1100))
                 }
                 if (obj.has("blur")) {
                     KeyMap.setLauncherBlurEnabled(this, obj.optBoolean("blur", true))
