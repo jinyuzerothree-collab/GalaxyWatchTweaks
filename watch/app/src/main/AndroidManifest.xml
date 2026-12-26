@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.type.watch" />
+
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <uses-library android:name="com.google.android.wearable" android:required="false" />
+
+        <!-- LSPosed 模块声明：纯粹聚焦 侧边栏 + 按键手势映射 + 桌面图标与布局 -->
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription" android:value="Galaxy WatchTweaks — Galaxy Watch 按键/手腕手势映射、流光启幕、弧形星环桌面与三方音乐表圈适配" />
+        <meta-data android:name="xposedminversion" android:value="93" />
+        <meta-data android:name="xposedsharedprefs" android:value="true" />
+        <meta-data android:name="xposedscope" android:resource="@array/xposed_scope" />
+
+        <!-- 唯一手表桌面图标入口：WatchTweaks 控制中心 -->
+        <activity
+            android:name="dev.watchtweaks.SettingsActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 快捷侧边栏（纯悬浮豆荚，无全屏遮罩、无底部栏、无编辑按钮） -->
+        <activity
+            android:name="dev.watchtweaks.AppDockActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:taskAffinity="dev.watchtweaks.dock"
+            android:theme="@style/Theme.WatchTweaks.Translucent" />
+
+        <!-- 常用应用管理页（内部页，无桌面图标） -->
+        <activity
+            android:name="dev.watchtweaks.AppPickerActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="dev.watchtweaks.dock" />
+
+        <!-- 内嵌流光亮灭屏预览透明全屏页 -->
+        <activity
+            android:name="dev.watchtweaks.StreamLightPreviewActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:theme="@style/Theme.WatchTweaks.Translucent" />
+
+        <!-- 系统手势冲突即时决策弹窗（同步推送至手机伴侣，两端任选即刻生效） -->
+        <activity
+            android:name="dev.watchtweaks.GestureConflictPromptActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:taskAffinity="dev.watchtweaks.conflict"
+            android:theme="@style/Theme.WatchTweaks.Translucent" />
+
+        <receiver
+            android:name="dev.watchtweaks.ConflictPromptReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="dev.watchtweaks.ACTION_CONFLICT_PROMPT" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 独立蓝牙直连服务：直接对接 WatchTweaksPhone 手机端，完全不依赖 WatchBetter -->
+        <service
+            android:name="dev.watchtweaks.WatchTweaksLinkService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <!-- 跨进程只读配置桥（供 system_server / SysUI Hook 毫秒级热拉取配置与图标包） -->
+        <provider
+            android:name="dev.watchtweaks.WatchTweaksConfigProvider"
+            android:authorities="dev.watchtweaks.config"
+            android:exported="true" />
+    </application>
+</manifest>

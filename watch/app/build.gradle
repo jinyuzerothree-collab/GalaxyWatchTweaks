@@ -1,0 +1,83 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+android {
+    namespace 'dev.watchtweaks'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'dev.watchtweaks'
+        minSdk 30
+        targetSdk 34
+        versionCode 37
+        versionName '2.9.8'
+        ndk {
+            abiFilters 'armeabi-v7a'
+        }
+    }
+
+    // 开源发布时传入 -PexcludePersonalIcons=true 即可自动剥离本地自用「星屿」图标资源
+    def excludePersonal = project.hasProperty('excludePersonalIcons') &&
+            project.property('excludePersonalIcons').toString().toBoolean()
+    sourceSets {
+        main {
+            if (excludePersonal) {
+                assets.exclude 'orbit_isles/**'
+            }
+        }
+    }
+
+    signingConfigs {
+        debug {
+                        def ksFile = rootProject.file(findProperty('KEYSTORE_FILE') ?: 'debug.keystore')
+            if (ksFile.exists()) {
+                storeFile ksFile
+                storePassword findProperty('KEYSTORE_PASSWORD') ?: System.getenv('KEYSTORE_PASSWORD') ?: ''
+                keyAlias findProperty('KEY_ALIAS') ?: System.getenv('KEY_ALIAS') ?: ''
+                keyPassword findProperty('KEY_PASSWORD') ?: System.getenv('KEY_PASSWORD') ?: ''
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+        debug {
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    // 对齐工作区统一的 Wear OS Compose Material 3 1.5.0 官方套件（100% 离线缓存）
+    implementation 'androidx.wear.compose:compose-material3:1.5.0'
+    implementation 'androidx.wear.compose:compose-foundation:1.5.0'
+    implementation 'androidx.wear.compose:compose-navigation:1.5.0'
+
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.compose.ui:ui:1.7.7'
+    implementation 'androidx.compose.ui:ui-text:1.7.7'
+    implementation 'androidx.compose.foundation:foundation:1.7.7'
+    implementation 'androidx.compose.runtime:runtime:1.7.7'
+    implementation 'androidx.compose.material:material-icons-core:1.7.7'
+
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.wear:wear:1.3.0'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+
+    // LSPosed / Xposed API 82（运行时提供）
+    compileOnly 'de.robv.android.xposed:api:82'
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- WatchTweaks 纯净作用域：仅保留系统框架（按键与手腕手势）、三星 Wear SysUI（弧形桌面与侧边栏感知）与模块自检 -->
+    <string-array name="xposed_scope">
+        <item>android</item>
+        <item>com.samsung.android.wearable.sysui</item>
+        <item>com.cloudwrist.music</item>
+        <item>dev.watchtweaks</item>
+    </string-array>
+</resources>

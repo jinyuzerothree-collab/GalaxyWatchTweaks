@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 莫奈科技风 WatchTweaks 图标：圆润手表表圈 + 双侧键映射刻度 + 侧边栏胶囊 + 三星环桌面节点 + 流光弧 -->
+    <!-- 表盘柔光玻璃底 -->
+    <path
+        android:pathData="M54,30.5 A23.5,23.5 0 1,1 53.99,30.5 Z"
+        android:fillColor="#186BB8FF" />
+    <!-- 手表表圈外环 -->
+    <path
+        android:pathData="M54,30.5 A23.5,23.5 0 1,1 53.99,30.5 Z"
+        android:strokeColor="#BEDBFF"
+        android:strokeWidth="3.8"
+        android:fillColor="#00000000" />
+    <!-- 右侧双实体按键映射刻度 -->
+    <path
+        android:pathData="M79.5,39.5 L82.5,44.5 M79.5,68.5 L82.5,63.5"
+        android:strokeColor="#7EC6FF"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <!-- 左侧悬浮侧边栏 Dock 胶囊 -->
+    <path
+        android:pathData="M39.2,44.2 L39.2,63.8"
+        android:strokeColor="#DCEBFF"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <!-- 三颗自定义桌面星环应用节点 -->
+    <path
+        android:pathData="M53,39.5 A4.0,4.0 0 1,1 52.99,39.5 Z"
+        android:fillColor="#70C2FF" />
+    <path
+        android:pathData="M61,50.0 A4.2,4.2 0 1,1 60.99,50.0 Z"
+        android:fillColor="#E9F4FF" />
+    <path
+        android:pathData="M53,60.5 A4.0,4.0 0 1,1 52.99,60.5 Z"
+        android:fillColor="#A7BDFF" />
+    <!-- 外缘流光/手势弧 -->
+    <path
+        android:pathData="M71.5,28.5 A29,29 0 0,1 83.0,54.0"
+        android:strokeColor="#8ED2FF"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+</vector>
