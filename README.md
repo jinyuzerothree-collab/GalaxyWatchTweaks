@@ -27,13 +27,13 @@
 
 > 所有公开截图均采用 **开源/内置纯净图标主题**（严格不含第三方 `orbit_isles` / 星屿图标包），设置首页个人三星账号名已脱敏为「三星账号」。
 
-| 星环桌面 · 莫奈圆标 | 星环桌面 · 澎湃 Watch 5 | 悬浮弧形侧边栏 | 设置首页双入口 | 手势冲突决策弹窗 | 按键与系统引擎 |
+| 弧形蜂窝 · 苹果风 | 模块主控台 | 悬浮弧形侧边栏 | 设置首页双入口 | 手势冲突决策弹窗 | 按键与系统引擎 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/wt_watch_starring_monet.png" width="130"/> | <img src="docs/screenshots/wt_watch_starring_hyperos.png" width="130"/> | <img src="docs/screenshots/wt_watch_sidebar.png" width="130"/> | <img src="docs/screenshots/watch_settings_both.png" width="130"/> | <img src="docs/screenshots/wt_watch_conflict.png" width="130"/> | <img src="docs/screenshots/wt_watch_launcher.png" width="130"/> |
+| <img src="docs/screenshots/wt_watch_honeycomb_watchos.png" width="130"/> | <img src="docs/screenshots/wt_watch_home.png" width="130"/> | <img src="docs/screenshots/wt_watch_sidebar.png" width="130"/> | <img src="docs/screenshots/watch_settings_both.png" width="130"/> | <img src="docs/screenshots/wt_watch_conflict.png" width="130"/> | <img src="docs/screenshots/wt_watch_launcher.png" width="130"/> |
 
-| 桌面布局与图标设置 | 模块状态总览 | 手机端桌面与流光手动调速 |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/wt_watch_launcher_cfg.png" width="130"/> | <img src="docs/screenshots/wt_watch_home.png" width="130"/> | <img src="docs/screenshots/wt_phone_home.png" width="200"/> |
+| 桌面布局与图标设置 | 手机端桌面与流光手动调速 |
+| :---: | :---: |
+| <img src="docs/screenshots/wt_watch_launcher_cfg.png" width="130"/> | <img src="docs/screenshots/wt_phone_home.png" width="200"/> |
 
 ---
 
