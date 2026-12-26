@@ -15,9 +15,9 @@
 
 <br>
 
-<img src="docs/posters/GalaxyWatchTweaks-Poster-Phone.png" width="380" alt="Galaxy WatchTweaks Phone Poster"/>
+<img src="docs/posters/GalaxyWatchTweaks-Poster-Phone.png" width="400" alt="Galaxy WatchTweaks Phone Poster"/>
 &nbsp;&nbsp;
-<img src="docs/posters/GalaxyWatchTweaks-Poster-Watch.png" width="460" alt="Galaxy WatchTweaks Watch Poster"/>
+<img src="docs/posters/GalaxyWatchTweaks-Poster-Watch.png" width="400" alt="Galaxy WatchTweaks Watch Poster"/>
 
 </div>
 
@@ -68,8 +68,8 @@
 ## 第三方音乐扩展 · 云腕音乐适配（已获得原作者同意）
 
 - **手势与实时窗扩展**：在 WatchTweaks 内勾选 `com.cloudwrist.music` 即可通过手表系统手势与实时窗操控播放。
-- **表圈滑动调音修改版（已获得原作者同意）**：同步提供修正表圈滑动音量方向的签名修改版，**无需 Root 直装即可使用**。
-  - 雪糕云盘直链：`https://pan.xuegaogame.cn/d/雪糕/CloudWristMusic/CloudWristMusic-bezel-fixed-signed.apk`
+- **表圈滑动调音修改版（已获得原作者同意）**：同步放入本项目下载合集，**无需 Root 直装即可使用**。
+  - 雪糕云盘合集：https://pan.xuegaogame.cn/雪糕/GalaxyWatchTweaks
   - GitHub Release 附件：[CloudWristMusic-bezel-fixed-signed.apk](../../releases/tag/v2.9.9)
 
 ---
@@ -87,10 +87,7 @@
 ## 下载与安装
 
 - **GitHub Releases**：[前往 Releases 下载](../../releases)
-- **雪糕云盘直链**：
-  - 手表端 APK（公开纯净版）：`https://pan.xuegaogame.cn/d/雪糕/GalaxyWatchTweaks/GalaxyWatchTweaks-v2.9.9-public-release.apk`
-  - 手机端 APK：`https://pan.xuegaogame.cn/d/雪糕/GalaxyWatchTweaks/GalaxyWatchTweaksPhone-v2.5.1-release.apk`
-  - 云腕音乐修改版 APK（已获原作者同意）：`https://pan.xuegaogame.cn/d/雪糕/CloudWristMusic/CloudWristMusic-bezel-fixed-signed.apk`
+- **雪糕云盘（合集直达，含手表纯净版 + 手机版 + 云腕音乐修改版 APK 及海报）**：https://pan.xuegaogame.cn/雪糕/GalaxyWatchTweaks
 
 ---
 
