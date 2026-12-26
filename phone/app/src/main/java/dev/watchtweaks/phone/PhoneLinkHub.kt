@@ -110,7 +110,6 @@ object PhoneLinkHub {
         WatchPackMeta("hyperos", "澎湃手表 Watch 5", "小米 Watch 5 官方固件真实原标"),
         WatchPackMeta("watchos", "苹果 iOS / watchOS", "GitHub 开源 iOS 18/26 真实圆形原标"),
         WatchPackMeta("google", "谷歌莫奈 Monet", "开源 Lawnicons Material You 莫奈圆标"),
-        WatchPackMeta("orbit", "星屿 Orbit-Isles", "49 枚原创几何圆形图标"),
         WatchPackMeta("native", "系统原生图标", "全部保留应用自身原图标（不裁剪）")
     )
 
@@ -320,7 +319,7 @@ object PhoneLinkHub {
     fun stopServer() {
         running.set(false)
         closeSockets()
-        _state.value = _state.value.copy(connected = false, statusText = "伴侣直连服务已停止")
+        _state.value = _state.value.copy(connected = false, statusText = "直连服务已停止")
     }
 
     /**

@@ -312,7 +312,7 @@ fun LauncherSettingsScreen(
                     icon = { Icon(Icons.Default.Edit, contentDescription = null) },
                     label = { Text("逐应用自选图标") },
                     secondaryLabel = {
-                        Text(if (customCount == 0) "澎湃 / iOS / 谷歌 / 星屿 / 原生自由混搭" else "已单独修改 $customCount 个图标")
+                        Text(if (customCount == 0) "澎湃 / iOS / 谷歌 / 原生自由混搭" else "已单独修改 $customCount 个图标")
                     }
                 )
             }
@@ -488,7 +488,7 @@ fun IconPacksScreen(
                 ListSubHeader(
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
                     transformation = SurfaceTransformation(transformationSpec)
-                ) { Text("五大真实图标包与系统原生") }
+                ) { Text("内置开源图标包与系统原生") }
             }
 
             items(availablePacks) { pack ->
@@ -527,8 +527,8 @@ fun IconPacksScreen(
                         enabled = false,
                         modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
                         transformation = SurfaceTransformation(transformationSpec),
-                        title = { Text("独立手机伴侣直连") },
-                        subtitle = { Text("打开手机「WatchTweaks 伴侣」即可蓝牙一键推送手机图标包或 ZIP 到手表，无需依赖 WatchBetter") }
+                        title = { Text("独立手机直连") },
+                        subtitle = { Text("打开手机「Galaxy WatchTweaks」即可蓝牙一键推送图标包或 ZIP 到手表，无需依赖 WatchBetter") }
                     ) {}
                 }
             } else {
@@ -682,12 +682,15 @@ fun IconChoicePickerScreen(
     var nativePreview by remember { mutableStateOf<ImageBitmap?>(null) }
 
     val availablePacks = remember {
+        val hasOrbit = WatchThemeIcons.availableBuiltinPacks(ctx).any { it.id == WatchThemeIcons.PACK_ORBIT }
         val list = mutableListOf(
             WatchThemeIcons.PACK_HYPEROS to "澎湃",
             WatchThemeIcons.PACK_WATCHOS to "苹果",
-            WatchThemeIcons.PACK_GOOGLE to "谷歌",
-            WatchThemeIcons.PACK_ORBIT to "星屿"
+            WatchThemeIcons.PACK_GOOGLE to "谷歌"
         )
+        if (hasOrbit) {
+            list.add(WatchThemeIcons.PACK_ORBIT to "星屿")
+        }
         for (cp in KeyMap.getCustomPacksApp(ctx)) {
             list.add((WatchThemeIcons.PACK_CUSTOM_PREFIX + cp.id) to cp.name.take(4))
         }

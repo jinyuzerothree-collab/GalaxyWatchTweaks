@@ -1450,7 +1450,7 @@ fun GestureConflictsScreen(
                             .transformedHeight(this, transformationSpec),
                         transformation = SurfaceTransformation(transformationSpec),
                         title = { Text("当前零系统冲突") },
-                        subtitle = { Text("仅在「息屏时」绑定的手势不会干扰亮屏来电、闹钟、相机或媒体操控；也可在手机伴侣端统一管理。") }
+                        subtitle = { Text("仅在「息屏时」绑定的手势不会干扰亮屏来电、闹钟、相机或媒体操控；也可在手机端统一管理。") }
                     ) {}
                 }
             } else {

@@ -680,7 +680,7 @@ private fun ConnectionBanner(state: WatchRemoteState) {
                     text = if (state.connected) {
                         "LSPosed: ${if (state.moduleActive) "已激活" else "未激活"} · 独立通道实时热同步"
                     } else {
-                        "在手表打开 WatchTweaks 点一下「独立手机伴侣直连」即可秒连"
+                        "在手表打开 Galaxy WatchTweaks 点一下「独立手机直连」即可秒连"
                     },
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1328,7 +1328,7 @@ private fun DockAndSystemTab(state: WatchRemoteState, onOpenAbout: () -> Unit) {
             OneUiCard {
                 SectionTitle("开发者详情")
                 SelectableRow(
-                    title = "Galaxy WatchTweaks · v2.5.0",
+                    title = "Galaxy WatchTweaks · v2.5.1",
                     subtitle = "开发者：酷安 @雪糕Ovo · 仅学习交流，请在下载后 24 小时删除",
                     selected = false,
                     onClick = onOpenAbout

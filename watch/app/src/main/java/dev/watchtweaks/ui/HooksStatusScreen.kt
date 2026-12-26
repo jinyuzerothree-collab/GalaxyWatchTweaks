@@ -334,7 +334,7 @@ fun HooksStatusScreen(
                     transformation = SurfaceTransformation(transformationSpec),
                     icon = { Icon(Icons.Default.CheckCircle, contentDescription = null) },
                     label = { Text("桌面主题图标包") },
-                    secondaryLabel = { Text("澎湃 Watch 5 / 苹果 iOS / 谷歌 Material / 星屿") }
+                    secondaryLabel = { Text("澎湃 Watch 5 / 苹果 iOS / 谷歌莫奈 Monet / 原生") }
                 )
             }
 
