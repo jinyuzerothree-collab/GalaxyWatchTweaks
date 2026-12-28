@@ -106,6 +106,17 @@ object StreamingLightAnimHook {
     private fun isAnimEnabled(): Boolean =
         liveEnabled ?: KeyMap.isStreamLightAnimEnabledHook()
 
+    /** 开机前 25 秒或 sys.boot_completed 未就绪期间严格旁路，防止干扰表盘/SysUI 首次挂载导致开机无表盘 */
+    private fun isBootCompletedReady(): Boolean {
+        if (SystemClock.elapsedRealtime() < 25_000L) return false
+        val bootCompleted = runCatching {
+            val spCls = Class.forName("android.os.SystemProperties")
+            spCls.getMethod("get", String::class.java, String::class.java)
+                .invoke(null, "sys.boot_completed", "0") as? String
+        }.getOrNull()
+        return bootCompleted == null || bootCompleted == "1"
+    }
+
     fun isAnimEnabledPublic(): Boolean = isAnimEnabled()
 
     private fun currentBasePosY(): Float =
@@ -190,7 +201,7 @@ object StreamingLightAnimHook {
                 override fun afterHookedMethod(param: MethodHookParam) {
                     wakeEpoch.incrementAndGet()
                     releasePendingScreenOffNow()
-                    if (!isAnimEnabled()) return
+                    if (!isBootCompletedReady() || !isAnimEnabled()) return
                     val ctx = systemCtxRef?.get() ?: runCatching {
                         XposedHelpers.getObjectField(param.thisObject, "mContext") as? Context
                     }.getOrNull()?.also {
@@ -209,7 +220,7 @@ object StreamingLightAnimHook {
 
             hookedSleep = XposedBridge.hookAllMethods(pwmCls, "startedGoingToSleep", object : XC_MethodHook() {
                 override fun beforeHookedMethod(param: MethodHookParam) {
-                    if (!isAnimEnabled()) return
+                    if (!isBootCompletedReady() || !isAnimEnabled()) return
                     val ctx = systemCtxRef?.get() ?: runCatching {
                         XposedHelpers.getObjectField(param.thisObject, "mContext") as? Context
                     }.getOrNull()?.also {
@@ -233,7 +244,7 @@ object StreamingLightAnimHook {
             val hookedTurnOff = runCatching {
                 XposedBridge.hookAllMethods(pwmCls, "screenTurningOff", object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
-                        if (!isAnimEnabled()) return
+                        if (!isBootCompletedReady() || !isAnimEnabled()) return
                         val args = param.args ?: return
                         if (args.isNotEmpty() && args[0] is Int && (args[0] as Int) != 0) return
                         val ctx = systemCtxRef?.get() ?: runCatching {
@@ -364,7 +375,11 @@ object StreamingLightAnimHook {
                         XposedBridge.log("$TAG live sync: enabled=$liveEnabled posY=$livePosY followKey=$liveFollowKey autoSpeed=$liveAutoSpeed dur=$liveDurationMs")
                     }
                     ACTION_STREAM_LIGHT_ON -> {
-                        if (!isAnimEnabled()) return
+                        val wmWake = appCtx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+                        if (wmWake != null && activeOverlay?.isReverseOff == true) {
+                            mainHandler.post { dismissActiveOverlay(wmWake) }
+                        }
+                        if (!isBootCompletedReady() || !isAnimEnabled()) return
                         val nowEarly = SystemClock.uptimeMillis()
                         if ((nowEarly - lastOffAnimAtMs) in 0L..320L) return
                         val posY = intent.getFloatExtra(EXTRA_POS_Y, resolveActivePosY()).coerceIn(0.15f, 0.85f)
@@ -396,7 +411,11 @@ object StreamingLightAnimHook {
                         playOverlay(appCtx, reverseOff = false, durationMs = dur, posY = posY)
                     }
                     Intent.ACTION_SCREEN_ON -> {
-                        if (!isAnimEnabled()) return
+                        val wmWake = appCtx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+                        if (wmWake != null && activeOverlay?.isReverseOff == true) {
+                            mainHandler.post { dismissActiveOverlay(wmWake) }
+                        }
+                        if (!isBootCompletedReady() || !isAnimEnabled()) return
                         pendingWakeFallback?.let { mainHandler.removeCallbacks(it) }
                         pendingWakeFallback = null
                         val now = SystemClock.uptimeMillis()
@@ -410,7 +429,7 @@ object StreamingLightAnimHook {
                         playOverlay(appCtx, reverseOff = false, durationMs = dur, posY = posY)
                     }
                     ACTION_STREAM_LIGHT_OFF -> {
-                        if (!isAnimEnabled()) return
+                        if (!isBootCompletedReady() || !isAnimEnabled()) return
                         val now = SystemClock.uptimeMillis()
                         if (now - lastOffAnimAtMs < 400L) return
                         lastOffAnimAtMs = now
@@ -544,7 +563,14 @@ object StreamingLightAnimHook {
                         onFinished?.invoke()
                     }
                 } else {
-                    mainHandler.post { onFinished?.invoke() }
+                    mainHandler.post {
+                        onFinished?.invoke()
+                        mainHandler.postDelayed({
+                            if (viewRef != null && activeOverlay === viewRef) {
+                                dismissActiveOverlay(wm)
+                            }
+                        }, 180L)
+                    }
                 }
             }
             viewRef = view

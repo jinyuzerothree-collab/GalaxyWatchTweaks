@@ -174,6 +174,58 @@ class HarmonyLauncherView(context: Context) : View(context) {
         typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
     }
     private val longPressRunnable = Runnable { triggerLongPressEdit() }
+    private val idleAutoSnapRunnable = Runnable { performIdleAutoSnap() }
+
+    private fun cancelIdleAutoSnap() {
+        removeCallbacks(idleAutoSnapRunnable)
+    }
+
+    private fun scheduleIdleAutoSnap() {
+        removeCallbacks(idleAutoSnapRunnable)
+        postDelayed(idleAutoSnapRunnable, 2000L)
+    }
+
+    /** 2 秒无操作自动归位：清理残留按压/半悬空态，并将偏移平滑对齐到最近整行（彻底消除图标诡异突出） */
+    private fun performIdleAutoSnap() {
+        if (visibility != VISIBLE || isDragging || draggingAppIndex in orderedApps.indices) return
+        pressedIndex = -1
+        dragHoverTrash = false
+        val clamped = scrollY.coerceIn(0f, maxScrollY)
+        if (isEditMode) {
+            if (abs(clamped - scrollY) > 0.5f) {
+                velY = 0f
+                targetScrollY = clamped
+                startPhysicsLoop()
+            } else {
+                invalidate()
+            }
+            return
+        }
+        val pitch = when (effectiveLayout) {
+            KeyMap.LauncherLayout.RADIAL -> if (showLabels) 126f else 108f
+            KeyMap.LauncherLayout.HONEYCOMB -> if (showLabels) 113f else 104f
+            KeyMap.LauncherLayout.LIST -> 112f
+        }
+        val snapped = when {
+            maxScrollY <= 0f -> 0f
+            clamped <= pitch * 0.35f -> 0f
+            clamped >= maxScrollY - pitch * 0.35f -> maxScrollY
+            else -> (kotlin.math.round(clamped / pitch) * pitch).coerceIn(0f, maxScrollY)
+        }
+        if (abs(snapped - scrollY) > 1.5f || scrollY < 0f || scrollY > maxScrollY) {
+            velY = 0f
+            targetScrollY = snapped
+            startPhysicsLoop()
+        } else {
+            invalidate()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelIdleAutoSnap()
+        removeCallbacks(longPressRunnable)
+        super.onDetachedFromWindow()
+    }
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat().coerceAtLeast(10f)
     private var velocityTracker: VelocityTracker? = null
@@ -248,6 +300,7 @@ class HarmonyLauncherView(context: Context) : View(context) {
     fun hasApps(): Boolean = rawAppsCache.isNotEmpty()
 
     fun onPrepareShow() {
+        cancelIdleAutoSnap()
         entryProgress = 0.05f
         pressedIndex = -1
         isEditMode = false
@@ -413,6 +466,7 @@ class HarmonyLauncherView(context: Context) : View(context) {
         velY = 0f
         triggerScrollHaptic(next)
         startPhysicsLoop()
+        scheduleIdleAutoSnap()
         return true
     }
 
@@ -1499,6 +1553,7 @@ class HarmonyLauncherView(context: Context) : View(context) {
         val fMin = (min(width, height).coerceAtLeast(1)) / 400f
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                cancelIdleAutoSnap()
                 parent?.requestDisallowInterceptTouchEvent(true)
                 removeCallbacks(longPressRunnable)
                 if (quickActionAppIndex in orderedApps.indices) {
@@ -1742,6 +1797,7 @@ class HarmonyLauncherView(context: Context) : View(context) {
                 isHorizontalSwipe = false
                 startedAtTopEdge = false
                 parent?.requestDisallowInterceptTouchEvent(false)
+                scheduleIdleAutoSnap()
                 return true
             }
         }
@@ -1889,6 +1945,9 @@ class HarmonyLauncherView(context: Context) : View(context) {
             postOnAnimation(frameTick)
         } else {
             animRunning = false
+            if (!isDragging && draggingAppIndex !in orderedApps.indices) {
+                scheduleIdleAutoSnap()
+            }
         }
     }
 

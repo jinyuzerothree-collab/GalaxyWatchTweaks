@@ -7,7 +7,7 @@
 ![Device](https://img.shields.io/badge/Device-Galaxy%20Watch%207%20(SM--L300)-1428A0?style=flat-square)
 ![OS](https://img.shields.io/badge/Wear%20OS-Android%2016%20%2F%20SDK%2036-3DDC84?style=flat-square)
 ![Root](https://img.shields.io/badge/Support-KernelSU%20%2B%20LSPosed%201.11-5B6BFF?style=flat-square)
-![Version](https://img.shields.io/badge/Watch-v2.9.9-5B6BFF?style=flat-square)
+![Version](https://img.shields.io/badge/Watch-v2.9.10-5B6BFF?style=flat-square)
 ![Phone](https://img.shields.io/badge/Phone-v2.5.1-22D3EE?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
@@ -83,7 +83,11 @@
 | :--- | :--- |
 | **手表端** | Galaxy Watch 7 40mm 港版 (`SM-L300`) · Android 16 / SDK 36 (`armeabi-v7a`) · KernelSU + LSPosed 1.11.0 |
 | **手机端** | Xiaomi 15 (`24129PN74C`) · Android 15/16 |
-| **模块版本** | Watch `v2.9.9` (`vc38`) · Phone `v2.5.1` (`vc12`) |
+| **模块版本** | Watch `v2.9.10` (`vc39`) · Phone `v2.5.1` (`vc12`) |
+
+### 近期修复（v2.9.10）
+- 自定义桌面新增 **2 秒无操作自动归位**（自动清理残留按压态并平滑对齐至最近整行，消除图标诡异突出）；
+- 流光启幕 v3.3 新增开机保护期（`sys.boot_completed=1` 且开机满 25 秒前严格旁路）及唤醒前强制清理熄屏黑底浮层，彻底杜绝开机无表盘或黑幕残留。
 
 ---
 
