@@ -77,6 +77,7 @@ class WatchTweaksConfigProvider : ContentProvider() {
                     putBoolean(KeyMap.EXTRA_GESTURE_3P_ENABLED, KeyMap.isThirdPartyGestureEnabledApp(ctx))
                     putString(KeyMap.EXTRA_GESTURE_3P_PKGS, KeyMap.getThirdPartyGesturePkgsJsonApp(ctx))
                     putBoolean(KeyMap.EXTRA_CLOUDWRIST_BEZEL_VOLUME, KeyMap.isCloudWristBezelVolumeEnabledApp(ctx))
+                    putBoolean(KeyMap.EXTRA_DISABLE_SWIPE_BACK, KeyMap.isDisableSwipeBackEnabledApp(ctx))
                 }
             }
 
@@ -99,7 +100,7 @@ class WatchTweaksConfigProvider : ContentProvider() {
                     if (extras.containsKey(KeyMap.EXTRA_RADIAL_BOTTOM_SWIPE_LIST)) {
                         KeyMap.setRadialBottomSwipeList(
                             ctx,
-                            extras.getBoolean(KeyMap.EXTRA_RADIAL_BOTTOM_SWIPE_LIST, false)
+                            extras.getBoolean(KeyMap.EXTRA_RADIAL_BOTTOM_SWIPE_LIST, true)
                         )
                     }
                     if (extras.containsKey(KeyMap.EXTRA_LAUNCHER_REMOVE_UNINSTALL)) {

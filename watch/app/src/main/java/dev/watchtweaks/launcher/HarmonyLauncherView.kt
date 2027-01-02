@@ -81,7 +81,7 @@ class HarmonyLauncherView(context: Context) : View(context) {
     private val effectiveLayout: KeyMap.LauncherLayout
         get() = if (temporaryListOverlay) KeyMap.LauncherLayout.LIST else layoutMode
     private var blurEnabled: Boolean = true
-    private var radialBottomSwipeListEnabled: Boolean = false
+    private var radialBottomSwipeListEnabled: Boolean = true
 
     fun setRadialBottomSwipeListEnabled(enabled: Boolean) {
         radialBottomSwipeListEnabled = enabled
@@ -653,8 +653,9 @@ class HarmonyLauncherView(context: Context) : View(context) {
             }
 
             KeyMap.LauncherLayout.HONEYCOMB -> {
-                // 经典紧凑 3-4-3-4 交错弧形蜂窝：将 7 彩点聚合图标嵌入底部区域的 3 列满行正中 (col=1, x=0)，
-                // 保持相邻行严格奇偶交替，使聚合图标左右与上下均被应用图标自然环绕
+                // 经典紧凑 3-4-3-4 交错弧形蜂窝：
+                // 保持最底行固定为 3 列满行 [应用 | 7彩点应用列表 | 应用]（应用列表居最底行正中，不单独成行），
+                // 其余应用从下往上按 4-3-4-3 严格交错向上排布，确保最底行与倒数第二行 (4列) 完美蜂窝交错。
                 val isText = showLabels
                 val xScale = if (isText) 0.92f else 1f
                 val yScale = if (isText) 1.0866f else 1f
@@ -662,59 +663,39 @@ class HarmonyLauncherView(context: Context) : View(context) {
                 val rawStepX = 116f
                 val total = n + 1
                 val rowCounts = ArrayList<Int>()
-                var aggRowIdx = 0
                 var aggColIdx = 1
 
-                if (total <= 6) {
+                if (total <= 3) {
                     when (total) {
-                        2 -> { rowCounts += listOf(1, 1); aggRowIdx = 1; aggColIdx = 0 }
-                        3 -> { rowCounts += listOf(3); aggRowIdx = 0; aggColIdx = 1 }
-                        4 -> { rowCounts += listOf(1, 3); aggRowIdx = 1; aggColIdx = 1 }
-                        5 -> { rowCounts += listOf(2, 3); aggRowIdx = 1; aggColIdx = 1 }
-                        else -> { rowCounts += listOf(3, 2, 1); aggRowIdx = 0; aggColIdx = 1 }
+                        1 -> { rowCounts += 1; aggColIdx = 0 }
+                        2 -> { rowCounts += 2; aggColIdx = 1 }
+                        else -> { rowCounts += 3; aggColIdx = 1 }
                     }
                 } else {
-                    val q = total / 7
-                    when (total % 7) {
-                        0 -> {
-                            repeat(q) { rowCounts += 3; rowCounts += 4 }
-                            aggRowIdx = rowCounts.lastIndex - 1
-                        }
-                        1 -> {
-                            rowCounts += 2
-                            repeat(q - 1) { rowCounts += 3; rowCounts += 4 }
-                            rowCounts += listOf(3, 2, 1)
-                            aggRowIdx = rowCounts.lastIndex - 2
-                        }
-                        2 -> {
-                            repeat(q) { rowCounts += 4; rowCounts += 3 }
-                            rowCounts += 2
-                            aggRowIdx = rowCounts.lastIndex - 1
-                        }
-                        3 -> {
-                            repeat(q) { rowCounts += 3; rowCounts += 4 }
-                            rowCounts += 3
-                            aggRowIdx = rowCounts.lastIndex
-                        }
-                        4 -> {
-                            repeat(q) { rowCounts += 4; rowCounts += 3 }
-                            rowCounts += 4
-                            aggRowIdx = rowCounts.lastIndex - 1
-                        }
-                        5 -> {
-                            repeat(q) { rowCounts += 3; rowCounts += 4 }
-                            rowCounts += listOf(3, 2)
-                            aggRowIdx = rowCounts.lastIndex - 1
-                        }
-                        else -> { // r == 6
-                            repeat(q) { rowCounts += 3; rowCounts += 4 }
-                            rowCounts += listOf(3, 2, 1)
-                            aggRowIdx = rowCounts.lastIndex - 2
+                    val rem = total - 3
+                    when {
+                        rem <= 4 -> rowCounts += rem
+                        rem == 5 -> rowCounts += listOf(1, 4)
+                        rem == 6 -> rowCounts += listOf(2, 4)
+                        else -> {
+                            val q = rem / 7
+                            when (rem % 7) {
+                                0 -> repeat(q) { rowCounts += 3; rowCounts += 4 }
+                                1 -> { rowCounts += 1; repeat(q) { rowCounts += 3; rowCounts += 4 } }
+                                2 -> { rowCounts += 2; repeat(q) { rowCounts += 3; rowCounts += 4 } }
+                                3 -> { rowCounts += 3; repeat(q) { rowCounts += 3; rowCounts += 4 } }
+                                4 -> { rowCounts += 4; repeat(q) { rowCounts += 3; rowCounts += 4 } }
+                                5 -> { rowCounts += listOf(1, 4); repeat(q) { rowCounts += 3; rowCounts += 4 } }
+                                else -> { rowCounts += listOf(2, 4); repeat(q) { rowCounts += 3; rowCounts += 4 } }
+                            }
                         }
                     }
+                    // 最底行固定 3 列满行，7 彩点「应用列表」固定放在最底行正中 (col=1)
+                    rowCounts += 3
                     aggColIdx = 1
                 }
 
+                val aggRowIdx = rowCounts.lastIndex
                 var appIdx = 0
                 for (rowIdx in rowCounts.indices) {
                     val w = rowCounts[rowIdx]
@@ -731,13 +712,7 @@ class HarmonyLauncherView(context: Context) : View(context) {
                         }
                     }
                 }
-                val rowsBelowAgg = (rowCounts.lastIndex - aggRowIdx).coerceAtLeast(0)
-                val bottomTargetY = when (rowsBelowAgg) {
-                    0 -> aggCellY - 64f * yScale
-                    1 -> aggCellY + 12f * yScale
-                    else -> aggCellY + 52f * yScale
-                }
-                maxScrollY = bottomTargetY.coerceAtLeast(0f)
+                maxScrollY = (aggCellY - 64f * yScale).coerceAtLeast(0f)
             }
         }
         scrollY = scrollY.coerceIn(0f, maxScrollY)
@@ -1779,12 +1754,12 @@ class HarmonyLauncherView(context: Context) : View(context) {
                         scrollY = 0f
                         velY = 0f
                     } else if (radialBottomSwipeListEnabled &&
-                        effectiveLayout == KeyMap.LauncherLayout.RADIAL &&
+                        (effectiveLayout == KeyMap.LauncherLayout.RADIAL || effectiveLayout == KeyMap.LauncherLayout.HONEYCOMB) &&
                         !temporaryListOverlay &&
                         !canceled &&
                         !isHorizontalSwipe &&
-                        scrollY >= maxScrollY + 26f &&
-                        totalDy < -40f * fMin
+                        scrollY >= maxScrollY + 22f &&
+                        totalDy < -36f * fMin
                     ) {
                         openAggregateListOverlay()
                     } else {

@@ -74,6 +74,7 @@ fun HooksStatusScreen(
     var streamLightDurMs by remember { mutableStateOf(KeyMap.getStreamLightDurationMsApp(ctx)) }
     val conflictPolicy = remember(refreshKey) { KeyMap.getGestureConflictPolicyApp(ctx) }
     var g3pEnabled by remember { mutableStateOf(KeyMap.isThirdPartyGestureEnabledApp(ctx)) }
+    var disableSwipeBack by remember { mutableStateOf(KeyMap.isDisableSwipeBackEnabledApp(ctx)) }
     var successMsg by remember { mutableStateOf<String?>(null) }
 
     ScreenScaffold(
@@ -157,6 +158,24 @@ fun HooksStatusScreen(
                     icon = { Icon(Icons.Default.Build, contentDescription = null) },
                     label = { Text("按键手势总开关") },
                     secondaryLabel = { Text(if (engineEnabled) "实时拦截已配置按键与手腕手势" else "全部按键透传系统") }
+                )
+            }
+
+            item {
+                SwitchButton(
+                    checked = disableSwipeBack,
+                    onCheckedChange = { enabled ->
+                        disableSwipeBack = enabled
+                        KeyMap.setDisableSwipeBackEnabled(ctx, enabled)
+                        successMsg = if (enabled) "已禁用应用内右滑返回" else "已恢复系统右滑返回"
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec),
+                    icon = { Icon(Icons.Default.Build, contentDescription = null) },
+                    label = { Text("禁用右滑返回") },
+                    secondaryLabel = { Text(if (disableSwipeBack) "已屏蔽应用内左边缘右滑返回 · 保留返回键与表盘侧滑" else "开启后可防止滑动操作误触发右滑返回") }
                 )
             }
 

@@ -195,8 +195,8 @@ fun LauncherSettingsScreen(
                     modifier = Modifier.fillMaxWidth().transformedHeight(this, transformationSpec),
                     transformation = SurfaceTransformation(transformationSpec),
                     icon = { Icon(Icons.Default.Refresh, contentDescription = null) },
-                    label = { Text("星环底部上滑进列表") },
-                    secondaryLabel = { Text(if (radialBottomSwipeList) "滑到星环底部再上滑自动展开大弧度应用列表" else "仅点击星环底部聚合图标打开列表") }
+                    label = { Text("底部上滑进应用列表") },
+                    secondaryLabel = { Text(if (radialBottomSwipeList) "星环/蜂窝滑到底部再上滑自动展开大弧度应用列表" else "仅点击底部 7 彩点聚合图标打开列表") }
                 )
             }
 

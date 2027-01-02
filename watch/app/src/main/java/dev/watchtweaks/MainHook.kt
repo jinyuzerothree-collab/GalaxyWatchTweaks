@@ -65,6 +65,11 @@ class MainHook : IXposedHookZygoteInit, IXposedHookLoadPackage {
             } catch (t: Throwable) {
                 XposedBridge.log("$TAG StreamingLightAnimHook(system_server) failed: $t")
             }
+            try {
+                DisableSwipeBackHook.handleSystemServer(lpparam)
+            } catch (t: Throwable) {
+                XposedBridge.log("$TAG DisableSwipeBackHook(system_server) failed: $t")
+            }
         }
         // 云腕音乐表圈音量方向已直接修补进独立 APK（无需 Root/Hook）；第三方系统手势扩展仍保留在 WristGestureHook。
         if (pkg in SysUiPageHook.TARGET_PACKAGES) {
@@ -87,6 +92,17 @@ class MainHook : IXposedHookZygoteInit, IXposedHookLoadPackage {
                 StreamingLightAnimHook.handleSysUi(lpparam)
             } catch (t: Throwable) {
                 XposedBridge.log("$TAG StreamingLightAnimHook(sysui) failed: $t")
+            }
+            try {
+                DisableSwipeBackHook.handleSysUi(lpparam)
+            } catch (t: Throwable) {
+                XposedBridge.log("$TAG DisableSwipeBackHook(sysui) failed: $t")
+            }
+        } else if (pkg != "android") {
+            try {
+                DisableSwipeBackHook.handleAppProcess(lpparam)
+            } catch (t: Throwable) {
+                XposedBridge.log("$TAG DisableSwipeBackHook($pkg) failed: $t")
             }
         }
     }

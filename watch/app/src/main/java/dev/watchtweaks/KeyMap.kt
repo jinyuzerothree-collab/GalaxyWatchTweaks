@@ -77,6 +77,7 @@ object KeyMap {
     const val EXTRA_GESTURE_3P_ENABLED = "gesture_3p_enabled"
     const val EXTRA_GESTURE_3P_PKGS = "gesture_3p_pkgs"
     const val EXTRA_CLOUDWRIST_BEZEL_VOLUME = "cloudwrist_bezel_volume"
+    const val EXTRA_DISABLE_SWIPE_BACK = "disable_swipe_back"
     const val EXTRA_CUSTOM_ICONS_JSON = "harmony_custom_icons_json"
     const val EXTRA_LAUNCHER_TOP_APPS = "harmony_launcher_top_apps"
     const val EXTRA_LAUNCHER_HIDDEN_APPS = "harmony_launcher_hidden_apps"
@@ -118,6 +119,7 @@ object KeyMap {
     const val KEY_GESTURE_3P_ENABLED = "gesture_3p_enabled"
     const val KEY_GESTURE_3P_PKGS = "gesture_3p_pkgs"
     const val KEY_CLOUDWRIST_BEZEL_VOLUME = "cloudwrist_bezel_volume"
+    const val KEY_DISABLE_SWIPE_BACK = "disable_swipe_back"
     const val KEY_CUSTOM_ICONS_JSON = "harmony_custom_icons_json"
     const val KEY_LAUNCHER_TOP_APPS = "harmony_launcher_top_apps"
     const val KEY_LAUNCHER_HIDDEN_APPS = "harmony_launcher_hidden_apps"
@@ -1028,7 +1030,7 @@ object KeyMap {
     }
 
     fun isRadialBottomSwipeListApp(ctx: Context): Boolean =
-        settingsPrefs(ctx).getBoolean(KEY_RADIAL_BOTTOM_SWIPE_LIST, false)
+        settingsPrefs(ctx).getBoolean(KEY_RADIAL_BOTTOM_SWIPE_LIST, true)
 
     fun setRadialBottomSwipeList(ctx: Context, enabled: Boolean) {
         val sp = settingsPrefs(ctx)
@@ -1199,6 +1201,15 @@ object KeyMap {
 
     fun setCloudWristBezelVolumeEnabled(ctx: Context, enabled: Boolean) {
         settingsPrefs(ctx).edit().putBoolean(KEY_CLOUDWRIST_BEZEL_VOLUME, enabled).commit()
+        prefs(ctx).edit().putLong(KEY_UPDATED_AT, nextVersionTimestamp(prefs(ctx))).commit()
+        notifyHookSync(ctx)
+    }
+
+    fun isDisableSwipeBackEnabledApp(ctx: Context): Boolean =
+        settingsPrefs(ctx).getBoolean(KEY_DISABLE_SWIPE_BACK, false)
+
+    fun setDisableSwipeBackEnabled(ctx: Context, enabled: Boolean) {
+        settingsPrefs(ctx).edit().putBoolean(KEY_DISABLE_SWIPE_BACK, enabled).commit()
         prefs(ctx).edit().putLong(KEY_UPDATED_AT, nextVersionTimestamp(prefs(ctx))).commit()
         notifyHookSync(ctx)
     }
@@ -1531,6 +1542,7 @@ object KeyMap {
         val g3pEnabled = isThirdPartyGestureEnabledApp(ctx)
         val g3pPkgs = getThirdPartyGesturePkgsJsonApp(ctx)
         val bezelVol = isCloudWristBezelVolumeEnabledApp(ctx)
+        val disableSwipeBack = isDisableSwipeBackEnabledApp(ctx)
 
         fun buildIntent(targetPkg: String?): Intent = Intent(ACTION_KEYMAP_SYNC).apply {
             if (targetPkg != null) setPackage(targetPkg)
@@ -1549,6 +1561,7 @@ object KeyMap {
             putExtra(EXTRA_GESTURE_3P_ENABLED, g3pEnabled)
             putExtra(EXTRA_GESTURE_3P_PKGS, g3pPkgs)
             putExtra(EXTRA_CLOUDWRIST_BEZEL_VOLUME, bezelVol)
+            putExtra(EXTRA_DISABLE_SWIPE_BACK, disableSwipeBack)
         }
 
         try {
@@ -1577,6 +1590,7 @@ object KeyMap {
     @Volatile private var hookThirdPartyGestureEnabled: Boolean = true
     @Volatile private var hookThirdPartyGesturePkgs: Set<String> = DEFAULT_3P_GESTURE_PKGS
     @Volatile private var hookCloudWristBezelVolume: Boolean = true
+    @Volatile private var hookDisableSwipeBack: Boolean = false
 
     @Volatile private var xKeymapPrefs: XSharedPreferences? = null
     @Volatile private var xSettingsPrefs: XSharedPreferences? = null
@@ -1607,6 +1621,7 @@ object KeyMap {
             g3pEnabled = if (intent.hasExtra(EXTRA_GESTURE_3P_ENABLED)) intent.getBooleanExtra(EXTRA_GESTURE_3P_ENABLED, true) else null,
             g3pPkgsJson = intent.getStringExtra(EXTRA_GESTURE_3P_PKGS),
             cloudWristBezelVol = if (intent.hasExtra(EXTRA_CLOUDWRIST_BEZEL_VOLUME)) intent.getBooleanExtra(EXTRA_CLOUDWRIST_BEZEL_VOLUME, true) else null,
+            disableSwipeBack = if (intent.hasExtra(EXTRA_DISABLE_SWIPE_BACK)) intent.getBooleanExtra(EXTRA_DISABLE_SWIPE_BACK, false) else null,
             source = "broadcast"
         )
     }
@@ -1642,6 +1657,7 @@ object KeyMap {
                         g3pEnabled = if (bundle.containsKey(EXTRA_GESTURE_3P_ENABLED)) bundle.getBoolean(EXTRA_GESTURE_3P_ENABLED, true) else null,
                         g3pPkgsJson = bundle.getString(EXTRA_GESTURE_3P_PKGS),
                         cloudWristBezelVol = if (bundle.containsKey(EXTRA_CLOUDWRIST_BEZEL_VOLUME)) bundle.getBoolean(EXTRA_CLOUDWRIST_BEZEL_VOLUME, true) else null,
+                        disableSwipeBack = if (bundle.containsKey(EXTRA_DISABLE_SWIPE_BACK)) bundle.getBoolean(EXTRA_DISABLE_SWIPE_BACK, false) else null,
                         source = "provider"
                     )
                 }
@@ -1667,6 +1683,7 @@ object KeyMap {
         g3pEnabled: Boolean? = null,
         g3pPkgsJson: String? = null,
         cloudWristBezelVol: Boolean? = null,
+        disableSwipeBack: Boolean? = null,
         source: String
     ) {
         if (updatedAt < liveSyncUpdatedAt) return
@@ -1696,6 +1713,7 @@ object KeyMap {
             hookThirdPartyGesturePkgs = parseTopAppsJson(g3pPkgsJson).toSet()
         }
         if (cloudWristBezelVol != null) hookCloudWristBezelVolume = cloudWristBezelVol
+        if (disableSwipeBack != null) hookDisableSwipeBack = disableSwipeBack
         if (jsonText != null) {
             try {
                 val obj = JSONObject(jsonText)
@@ -1922,7 +1940,7 @@ object KeyMap {
         readXSettings()?.getBoolean(KEY_LAUNCHER_BLUR, true) ?: true
 
     fun isRadialBottomSwipeListHook(): Boolean =
-        readXSettings()?.getBoolean(KEY_RADIAL_BOTTOM_SWIPE_LIST, false) ?: false
+        readXSettings()?.getBoolean(KEY_RADIAL_BOTTOM_SWIPE_LIST, true) ?: true
 
     fun isLauncherRemoveUninstallHook(): Boolean =
         readXSettings()?.getBoolean(KEY_LAUNCHER_REMOVE_UNINSTALL, false) ?: false
@@ -1968,6 +1986,12 @@ object KeyMap {
 
     fun isCloudWristBezelVolumeEnabledHook(): Boolean =
         readXSettings()?.getBoolean(KEY_CLOUDWRIST_BEZEL_VOLUME, true) ?: true
+
+    fun isDisableSwipeBackHook(systemCtx: Context? = null): Boolean {
+        syncDiskIfNewer(systemCtx)
+        if (liveSyncUpdatedAt >= 0L) return hookDisableSwipeBack
+        return readXSettings()?.getBoolean(KEY_DISABLE_SWIPE_BACK, false) ?: false
+    }
 
     fun hasScreenOffWakeGestureHook(systemCtx: Context? = null): Boolean {
         syncDiskIfNewer(systemCtx)

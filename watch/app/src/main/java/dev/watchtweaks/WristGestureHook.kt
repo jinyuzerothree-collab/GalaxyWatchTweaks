@@ -66,6 +66,8 @@ object WristGestureHook {
     @Volatile private var selfCallbackProxy: Any? = null
     @Volatile private var registeredMask: Int = 0
     @Volatile private var registeredMode: String = "Control"
+    @Volatile private var liveWindowOpenedByPinch: Boolean = false
+    @Volatile private var lastFacePinchOpenedLiveAt: Long = 0L
     private const val ACCESS_BEANPOD_MASK = 248 // OCO1(8) | OCO2(16) | PINCH1(32) | PINCH2(64) | INOUT(128)
 
     // 息屏手势唤醒锁与离腕自动停传感监听（防放桌上耗电）
@@ -222,6 +224,26 @@ object WristGestureHook {
         XposedBridge.log("$TAG legacy handleConflictResolution req=$requestId choice=$choice ignored (per-spot rules active)")
     }
 
+    private const val SCREEN_OFF_GESTURE_WINDOW_MS = 15_000L
+    @Volatile private var screenOffGraceExpired = false
+    @Volatile private var screenOffCutoffRunnable: Runnable? = null
+
+    private fun cancelScreenOffCutoff() {
+        screenOffCutoffRunnable?.let { mainHandler.removeCallbacks(it) }
+        screenOffCutoffRunnable = null
+    }
+
+    private fun scheduleScreenOffCutoff(ctx: Context) {
+        cancelScreenOffCutoff()
+        val r = Runnable {
+            screenOffGraceExpired = true
+            scheduleEngineSync(ctx, 10L)
+            XposedBridge.log("$TAG screen-off 15s grace expired -> unregistered 100Hz IMU for deep sleep")
+        }
+        screenOffCutoffRunnable = r
+        mainHandler.postDelayed(r, SCREEN_OFF_GESTURE_WINDOW_MS)
+    }
+
     private fun ensureScreenStateReceiver(ctx: Context) {
         if (!screenReceiverRegistered.compareAndSet(false, true)) return
         val filter = IntentFilter().apply {
@@ -236,13 +258,18 @@ object WristGestureHook {
             override fun onReceive(context: Context, intent: Intent) {
                 when (intent.action) {
                     Intent.ACTION_SCREEN_ON -> {
-                        // 亮屏立即释放息屏唤醒锁并切换至亮屏掩码
+                        // 亮屏立即取消息屏倒计时、释放唤醒锁并切换至亮屏掩码
+                        cancelScreenOffCutoff()
+                        screenOffGraceExpired = false
                         releaseScreenOffWakeLock()
                         scheduleEngineSync(ctx, 50L)
                     }
                     Intent.ACTION_SCREEN_OFF -> {
-                        // 延迟 250ms 等待 SysUI 完成注销后，再确保 WatchTweaks 息屏客户端稳态挂住
+                        // 仅在灭屏后保留 15 秒无唤醒锁短窗口，超时自动彻底注销 100Hz 陀螺仪进入深度休眠，根治 3 小时耗尽电量
+                        screenOffGraceExpired = false
+                        releaseScreenOffWakeLock()
                         scheduleEngineSync(ctx, 250L)
+                        scheduleScreenOffCutoff(ctx)
                     }
                     PowerManager.ACTION_POWER_SAVE_MODE_CHANGED,
                     Intent.ACTION_POWER_CONNECTED,
@@ -371,10 +398,10 @@ object WristGestureHook {
             val screenOnMask = KeyMap.screenOnSemGestureMaskForHook(ctx, sidebarOpen = sidebarOpen)
             val screenOffMask = KeyMap.screenOffSemGestureMaskForHook(ctx)
 
-            // 仅在真正息屏且非省电/非充电时挂载 off-body 传感器，亮屏与省电时完全注销零耗电
-            updateOffBodyMonitoring(ctx, needMonitor = (!interactive && screenOffMask != 0 && !sleepProtected))
+            // 仅在灭屏 15 秒短窗口内且非省电/非充电时挂载 off-body 传感器；超时即彻底注销零耗电
+            updateOffBodyMonitoring(ctx, needMonitor = (!interactive && screenOffMask != 0 && !sleepProtected && !screenOffGraceExpired))
 
-            val canListenScreenOff = screenOffMask != 0 && !isOffBody && !sleepProtected
+            val canListenScreenOff = screenOffMask != 0 && !isOffBody && !sleepProtected && !screenOffGraceExpired
             val desiredMode = if (beanPodUgsActive) "Access" else "Control"
             val desiredMask = when {
                 beanPodUgsActive -> ACCESS_BEANPOD_MASK
@@ -382,7 +409,8 @@ object WristGestureHook {
                 canListenScreenOff -> screenOffMask
                 else -> 0
             }
-            val needWakeLock = (!interactive && desiredMask != 0)
+            // 严禁在息屏态持有 PARTIAL_WAKE_LOCK（原 5 分钟唤醒锁导致 CPU 不休眠 + 100Hz 陀螺仪连跑 3.5h 狂掉电）
+            val needWakeLock = false
 
             val algoAlive = runCatching { XposedHelpers.getObjectField(svc, "wChiGestureAlgorithm") != null }.getOrDefault(false)
 
@@ -525,6 +553,38 @@ object WristGestureHook {
 
                 // Access 模式手势仅在豆荚打开时由本模块接管，平时直接放行给三星系统
                 val realControlWg = controlWg ?: return
+
+                // 2.5) 实时窗（NowBar / Ongoing）双指互捏开关增强：
+                //      在表盘双指互捏打开实时窗后，再次双指互捏直接收起/关闭实时窗回到表盘（不误伤来电/闹钟/三方音乐页内播放控制）
+                if (realControlWg == KeyMap.WristGesture.DOUBLE_PINCH &&
+                    activeSpot != KeyMap.SystemConflictSpot.INCOMING_CALL &&
+                    activeSpot != KeyMap.SystemConflictSpot.ALARM_TIMER
+                ) {
+                    val topDesc = PageDetector.currentTopWindowDescriptor(pwmRef?.get(), ctx).lowercase()
+                    val isLiveOverlay = topDesc.contains("nowbar") ||
+                        topDesc.contains("now_bar") ||
+                        topDesc.contains("ongoing") ||
+                        topDesc.contains("liveactivity")
+                    val nowUp = android.os.SystemClock.uptimeMillis()
+                    val openedRecently = liveWindowOpenedByPinch && (nowUp - lastFacePinchOpenedLiveAt) in 350L..120_000L
+                    val in3pApp = KeyMap.getThirdPartyGesturePkgsHook(ctx).any { topDesc.contains(it.lowercase()) }
+                    if (isLiveOverlay || (openedRecently && page != KeyMap.Page.FACE && !in3pApp)) {
+                        liveWindowOpenedByPinch = false
+                        lastFacePinchOpenedLiveAt = 0L
+                        if (shouldFire("LIVE_WIN_PINCH_CLOSE")) {
+                            injectKeyViaInputManager(ctx, KeyEvent.KEYCODE_BACK)
+                            vibratePulse(ctx, 18L, 160)
+                            XposedBridge.log("$TAG DOUBLE_PINCH closed live window (isOverlay=$isLiveOverlay, top=$topDesc)")
+                        }
+                        param.result = null
+                        return
+                    }
+                    if (page == KeyMap.Page.FACE && !isLiveOverlay) {
+                        // 本次在表盘首页放行给系统展开实时窗，标记状态以便下一次双指互捏关闭
+                        liveWindowOpenedByPinch = true
+                        lastFacePinchOpenedLiveAt = nowUp
+                    }
+                }
 
                 // 3) 第三方应用系统手势控制（例如：云腕音乐播放/暂停/切歌）
                 if (activeSpot != KeyMap.SystemConflictSpot.INCOMING_CALL &&
